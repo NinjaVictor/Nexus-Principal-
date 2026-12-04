@@ -1432,6 +1432,7 @@ label{color:#d4cfc4;font-weight:560}
       Tarefas
     </button>
 
+    <button data-view="whatsapp"><span class="ico">☏</span> WhatsApp</button>
     <button data-view="crm">
       <span class="ico">♙</span>
       CRM / Prospecção
@@ -1805,6 +1806,7 @@ label{color:#d4cfc4;font-weight:560}
   <section id="trash" class="view"></section>
   <section id="history" class="view"></section>
   <section id="searchView" class="view"></section>
+  <section id="whatsapp" class="view"></section>
   <section id="crm" class="view"></section>
 
 
@@ -4081,6 +4083,7 @@ function renderView(view){
     );
 
 
+  if(view === "whatsapp") return renderWhatsApp();
   if(view === "crm")
     return renderCRM();
 
@@ -4131,8 +4134,19 @@ window.crmPrivacy=async function(action){
  }else if(action==="restore"){nexus.crmIgnored=nexus.crmIgnored.filter(x=>x!==n);}
  else if(action==="allow"){if(nexus.crmIgnored.includes(n)){toast("Restaure o número antes de autorizar.");return;}nexus.crmAllowed=[...new Set([...nexus.crmAllowed,n])];}
  else if(action==="revoke"){nexus.crmAllowed=nexus.crmAllowed.filter(x=>x!==n);}
- await saveDatabase();renderCRM();
+ await saveDatabase();renderCRM();renderWhatsApp();
 };
+function renderWhatsApp(){
+ const root=document.getElementById("whatsapp");if(!root)return;
+ root.innerHTML=`<div class="crm-wrap"><div class="crm-head"><div><div class="nav-label">NEXUS OS / COMUNICAÇÃO</div><h2>WhatsApp</h2><p>Central de conversas e contatos comerciais.</p></div><span class="crm-pill crm-neutral">Desconectado</span></div>
+ <div class="crm-panel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;min-height:360px">
+ <div><h3>Conversas</h3><input class="crm-search" placeholder="Buscar conversas" disabled><p class="crm-muted">Nenhuma conversa sincronizada. Conecte o backend primeiro.</p></div>
+ <div style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center"><h3>Central de mensagens</h3><p class="crm-muted">Mensagens reais aparecerão após a integração.</p><input class="crm-search" placeholder="Envio indisponível" disabled></div></div>
+ <div class="crm-panel"><h2>Privacidade e CRM</h2><p>Conversas ignoradas não devem ser armazenadas pelo futuro backend. Somente contatos autorizados como TRABALHO pertencem à lista comercial.</p>
+ <div class="crm-actions"><button class="crm-btn" onclick="crmPrivacy('allow')">Autorizar TRABALHO</button><button class="crm-btn ghost" onclick="crmPrivacy('ignore')">Descartar número</button><button class="crm-btn ghost" onclick="crmPrivacy('restore')">Restaurar número</button><button class="crm-btn ghost" onclick="crmPrivacy('revoke')">Revogar autorização</button></div>
+ <p class="crm-muted">Ignorados: ${(nexus.crmIgnored||[]).map(x=>esc(x)).join(", ")||"Nenhum"}</p><p class="crm-muted">TRABALHO: ${(nexus.crmAllowed||[]).map(x=>esc(x)).join(", ")||"Nenhum"}</p></div>
+ <div class="crm-panel"><h2>Conexão</h2><p>Nenhum número conectado. A troca de número será disponibilizada após configurar o servidor.</p></div></div>`;
+}
 function renderCRM(){
  const root=document.getElementById("crm");if(!root)return;
  const contacts=Array.isArray(nexus.crmContacts)?nexus.crmContacts:[];
