@@ -2419,7 +2419,9 @@ function cleanData(data){
     habits:Array.isArray(data?.habits)?data.habits:[],
     completions:data?.completions&&typeof data.completions==='object'?data.completions:{},
     bankBalances:Array.isArray(data?.bankBalances)?data.bankBalances:[],
-    crmContacts:Array.isArray(data?.crmContacts)?data.crmContacts:[]
+    crmContacts:Array.isArray(data?.crmContacts)?data.crmContacts:[],
+    crmIgnored:Array.isArray(data?.crmIgnored)?data.crmIgnored:[],
+    crmAllowed:Array.isArray(data?.crmAllowed)?data.crmAllowed:[]
 
   };
 
@@ -2440,7 +2442,7 @@ function emptyDatabase(){
     archive:[],
     trash:[],
     history:[],
-    crmContacts:[]
+    crmContacts:[],crmIgnored:[],crmAllowed:[]
   };
 }
 
@@ -2629,6 +2631,8 @@ async function saveDatabase(){
         trash:nexus.trash,
         history:nexus.history,
         crmContacts:nexus.crmContacts || [],
+        crmIgnored:nexus.crmIgnored || [],
+        crmAllowed:nexus.crmAllowed || [],
         transactions:mData.transactions,
         bankBalances:mData.bankBalances,
         events:mData.events,
@@ -4113,6 +4117,22 @@ function renderView(view){
    CRM / PROSPECÇÃO
 ====================================================== */
 function crmStatusClass(status){return ({"Mensagem enviada":"crm-wait","Respondeu":"crm-reply","Em negociação":"crm-progress","Fechado":"crm-closed","Sem interesse":"crm-no","Não contatado":"crm-neutral"})[status]||"crm-neutral";}
+function crmPhone(value){const raw=String(value||"").trim();if(!/^\+?[\d\s().-]+$/.test(raw))return "";const n=raw.replace(/\D/g,"");return /^\d{8,15}$/.test(n)?n:"";}
+window.crmPrivacy=async function(action){
+ if(!databaseReady)return;
+ const raw=prompt("Número completo com DDI (ex.: 5561999999999)");if(raw===null)return;
+ const n=crmPhone(raw);if(!n){toast("Número inválido.");return;}
+ nexus.crmIgnored=nexus.crmIgnored||[];nexus.crmAllowed=nexus.crmAllowed||[];
+ if(action==="ignore"){
+ if(!confirm("Descartar este número e remover seus registros correspondentes do CRM?"))return;
+ nexus.crmIgnored=[...new Set([...nexus.crmIgnored,n])];
+ nexus.crmAllowed=nexus.crmAllowed.filter(x=>x!==n);
+ nexus.crmContacts=(nexus.crmContacts||[]).filter(c=>c.channelType!=="WhatsApp"||crmPhone(c.channel)!==n);
+ }else if(action==="restore"){nexus.crmIgnored=nexus.crmIgnored.filter(x=>x!==n);}
+ else if(action==="allow"){if(nexus.crmIgnored.includes(n)){toast("Restaure o número antes de autorizar.");return;}nexus.crmAllowed=[...new Set([...nexus.crmAllowed,n])];}
+ else if(action==="revoke"){nexus.crmAllowed=nexus.crmAllowed.filter(x=>x!==n);}
+ await saveDatabase();renderCRM();
+};
 function renderCRM(){
  const root=document.getElementById("crm");if(!root)return;
  const contacts=Array.isArray(nexus.crmContacts)?nexus.crmContacts:[];
@@ -4121,6 +4141,10 @@ function renderCRM(){
  <div class="crm-wrap">
   <div class="crm-head"><div><div class="nav-label">NEXUS OS / RELACIONAMENTO</div><h2>CRM / Prospecção</h2><p>Saiba quem você chamou, quem respondeu e qual é o próximo passo.</p></div><button class="crm-btn" onclick="crmNewContact()">＋ Novo contato</button></div>
   <div class="crm-stats"><div class="crm-stat"><span>TOTAL DE CONTATOS</span><strong>${total}</strong></div><div class="crm-stat"><span>AGUARDANDO RESPOSTA</span><strong>${waiting}</strong></div><div class="crm-stat"><span>RESPONDERAM</span><strong>${replied}</strong></div><div class="crm-stat"><span>FOLLOW-UPS PENDENTES</span><strong>${followups}</strong></div></div>
+  <div class="crm-panel"><div class="view-title"><h2>WhatsApp / Privacidade</h2><span class="crm-muted">Integração ainda desconectada</span></div>
+  <p>TRABALHO: autorize apenas números comerciais completos com DDI. Restaurar um número não o autoriza automaticamente.</p>
+  <div class="crm-actions"><button class="crm-btn" onclick="crmPrivacy('allow')">Autorizar TRABALHO</button><button class="crm-btn ghost" onclick="crmPrivacy('revoke')">Revogar autorização</button><button class="crm-btn ghost" onclick="crmPrivacy('ignore')">Descartar número</button><button class="crm-btn ghost" onclick="crmPrivacy('restore')">Restaurar número</button></div>
+  <p class="crm-muted">Autorizados: ${(nexus.crmAllowed||[]).map(x=>esc(x)).join(", ")||"Nenhum"}</p><p class="crm-muted">Ignorados: ${(nexus.crmIgnored||[]).map(x=>esc(x)).join(", ")||"Nenhum"}</p></div>
   <form class="crm-panel" id="crmForm" onsubmit="crmSaveContact(event)">
    <div class="view-title"><h2 id="crmFormTitle">Adicionar contato</h2><button type="button" class="crm-btn ghost" onclick="crmResetForm()">Limpar</button></div><input type="hidden" id="crmId">
    <div class="crm-form-grid">
@@ -4161,7 +4185,7 @@ window.crmEditContact=function(id){
 window.crmSaveContact=async function(event){
  event.preventDefault();if(!databaseReady){toast("Entre na sua conta para salvar contatos.");return;}
  const id=document.getElementById("crmId").value||uid(),item={id,name:document.getElementById("crmName").value.trim(),company:document.getElementById("crmCompany").value.trim(),channel:document.getElementById("crmChannel").value.trim(),channelType:document.getElementById("crmChannelType").value,status:document.getElementById("crmStatus").value,lastAction:document.getElementById("crmLastAction").value,followUp:document.getElementById("crmFollowUp").value,notes:document.getElementById("crmNotes").value.trim(),updatedAt:new Date().toISOString()};
- if(!item.name)return;nexus.crmContacts=Array.isArray(nexus.crmContacts)?nexus.crmContacts:[];const index=nexus.crmContacts.findIndex(c=>c.id===id);if(index>=0)nexus.crmContacts[index]=item;else nexus.crmContacts.push(item);
+ if(!item.name)return;if(item.channelType==="WhatsApp"&&(nexus.crmIgnored||[]).includes(crmPhone(item.channel))){toast("Número ignorado. Restaure antes de cadastrar.");return;}nexus.crmContacts=Array.isArray(nexus.crmContacts)?nexus.crmContacts:[];const index=nexus.crmContacts.findIndex(c=>c.id===id);if(index>=0)nexus.crmContacts[index]=item;else nexus.crmContacts.push(item);
  await saveDatabase();crmResetForm();renderCRM();toast("Contato salvo no NEXUS.");
 };
 window.crmDeleteContact=async function(id){
