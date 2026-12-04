@@ -2147,7 +2147,8 @@ import {
   getDoc,
   onSnapshot,
   setDoc,
-  serverTimestamp
+  serverTimestamp,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
 import {
@@ -4122,19 +4123,30 @@ function renderView(view){
 function crmStatusClass(status){return ({"Mensagem enviada":"crm-wait","Respondeu":"crm-reply","Em negociação":"crm-progress","Fechado":"crm-closed","Sem interesse":"crm-no","Não contatado":"crm-neutral"})[status]||"crm-neutral";}
 function crmPhone(value){const raw=String(value||"").trim();if(!/^\+?[\d\s().-]+$/.test(raw))return "";const n=raw.replace(/\D/g,"");return /^\d{8,15}$/.test(n)?n:"";}
 window.crmPrivacy=async function(action){
- if(!databaseReady)return;
- const raw=prompt("Número completo com DDI (ex.: 5561999999999)");if(raw===null)return;
+ if(!databaseReady||!currentUser)return;
+ const raw=prompt("Número completo com DDI");if(raw===null)return;
  const n=crmPhone(raw);if(!n){toast("Número inválido.");return;}
- nexus.crmIgnored=nexus.crmIgnored||[];nexus.crmAllowed=nexus.crmAllowed||[];
- if(action==="ignore"){
- if(!confirm("Descartar este número e remover seus registros correspondentes do CRM?"))return;
- nexus.crmIgnored=[...new Set([...nexus.crmIgnored,n])];
- nexus.crmAllowed=nexus.crmAllowed.filter(x=>x!==n);
- nexus.crmContacts=(nexus.crmContacts||[]).filter(c=>c.channelType!=="WhatsApp"||crmPhone(c.channel)!==n);
- }else if(action==="restore"){nexus.crmIgnored=nexus.crmIgnored.filter(x=>x!==n);}
- else if(action==="allow"){if(nexus.crmIgnored.includes(n)){toast("Restaure o número antes de autorizar.");return;}nexus.crmAllowed=[...new Set([...nexus.crmAllowed,n])];}
- else if(action==="revoke"){nexus.crmAllowed=nexus.crmAllowed.filter(x=>x!==n);}
- await saveDatabase();renderCRM();renderWhatsApp();
+ if(!["ignore","restore","allow","revoke"].includes(action))return;
+ if(action==="ignore"&&!confirm("Descartar este número e remover seus registros correspondentes do CRM?"))return;
+ const ref=doc(db,"users",currentUser.uid,"whatsappSettings","config");
+ try{
+ await runTransaction(db,async tx=>{
+ const cfg=await tx.get(ref);const main=await tx.get(nexusRef);
+ if(!cfg.exists()||!main.exists())throw Error("Configuração indisponível");
+ const c=cfg.data(),m=main.data();
+ let ignored=[...new Set([...(c.ignoredNumbers||[]),...(m.crmIgnored||[])])];
+ let allowed=[...new Set([...(c.allowedNumbers||[]),...(m.crmAllowed||[])])].filter(x=>!ignored.includes(x));
+ if(action==="ignore"){ignored=[...new Set([...ignored,n])];allowed=allowed.filter(x=>x!==n);}
+ if(action==="restore")ignored=ignored.filter(x=>x!==n);
+ if(action==="allow"){if(ignored.includes(n))throw Error("Restaure o número antes de autorizar.");allowed=[...new Set([...allowed,n])];}
+ if(action==="revoke")allowed=allowed.filter(x=>x!==n);
+ const patch={crmIgnored:ignored,crmAllowed:allowed};
+ if(action==="ignore")patch.crmContacts=(m.crmContacts||[]).filter(c=>c.channelType!=="WhatsApp"||crmPhone(c.channel)!==n);
+ tx.update(ref,{ignoredNumbers:ignored,allowedNumbers:allowed});
+ tx.update(nexusRef,patch);
+ });
+ toast("Preferências sincronizadas.");
+ }catch(e){toast("Não foi possível atualizar as preferências. Confira a configuração ou restaure o número.");}
 };
 function renderWhatsApp(){
  const root=document.getElementById("whatsapp");if(!root)return;
