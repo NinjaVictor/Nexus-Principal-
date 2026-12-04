@@ -1365,6 +1365,18 @@ label{color:#d4cfc4;font-weight:560}
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+
+/* =========================
+   CRM / PROSPECÇÃO
+========================= */
+.crm-wrap{display:grid;gap:16px}.crm-head{display:flex;justify-content:space-between;align-items:flex-end;gap:15px;margin-bottom:5px}.crm-head h2{font-size:24px;margin:5px 0}.crm-head p{font-size:12px;color:var(--muted);margin:0}
+.crm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}.crm-stat{padding:15px;border:1px solid #1c4b6d;border-radius:13px;background:linear-gradient(145deg,#0b1f39bb,#051020c7)}.crm-stat span{font-size:10px;color:#9ab0c8}.crm-stat strong{display:block;font-size:25px;margin-top:8px}
+.crm-panel{padding:17px;border:1px solid #1c4b6d;border-radius:14px;background:#071426e8}.crm-form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.crm-field{display:grid;gap:6px;font-size:10px;color:#9db2c9}.crm-field input,.crm-field select,.crm-field textarea,.crm-search{width:100%;min-width:0;background:#031020;border:1px solid #234766;border-radius:8px;padding:10px;color:#edf7ff;outline:none;font-size:11px}.crm-field input:focus,.crm-field select:focus,.crm-field textarea:focus,.crm-search:focus{border-color:var(--blue)}.crm-field.wide{grid-column:span 2}.crm-field.full{grid-column:1/-1}
+.crm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.crm-btn{border:1px solid #267fc0;background:linear-gradient(110deg,#0877c8,#654bd0);color:white;border-radius:8px;padding:10px 14px;font-size:11px;font-weight:700}.crm-btn.ghost{background:transparent;border-color:#31516d;color:#b8cce0}
+.crm-toolbar{display:flex;gap:9px;align-items:center;margin-bottom:12px}.crm-toolbar .crm-search{flex:1}.crm-toolbar select{background:#031020;border:1px solid #234766;color:#dcecff;border-radius:8px;padding:10px;font-size:11px}.crm-table-wrap{overflow:auto}.crm-table{width:100%;border-collapse:collapse;min-width:720px}.crm-table th{text-align:left;color:#6f8ba8;font-size:9px;letter-spacing:1px;padding:11px;border-bottom:1px solid #1b3a55}.crm-table td{padding:12px 11px;border-bottom:1px solid #17324b;font-size:11px;color:#c5d7e8}.crm-table tr:hover td{background:#0d2035}
+.crm-name{font-weight:700;color:#f0f7ff}.crm-muted{font-size:9px;color:#7792ad;margin-top:3px}.crm-pill{display:inline-block;padding:5px 8px;border-radius:20px;font-size:9px;font-weight:700;white-space:nowrap}.crm-wait{background:#4b371d;color:#ffd184}.crm-reply{background:#124637;color:#68e0b3}.crm-progress{background:#33275a;color:#c3a9ff}.crm-closed{background:#123e50;color:#83dcf4}.crm-no{background:#4b2938;color:#f5a9bd}.crm-neutral{background:#23364a;color:#b3c6d9}.crm-late{color:#ff9999!important}.crm-row-actions{display:flex;gap:5px}.crm-icon-btn{border:1px solid #294967;background:#0b1d31;color:#c3d7e9;border-radius:7px;padding:6px 8px;cursor:pointer}.crm-empty{text-align:center;padding:32px;color:#829ab4;font-size:12px}
+@media(max-width:850px){.crm-stats{grid-template-columns:repeat(2,1fr)}.crm-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.crm-head{display:block}.crm-head h2{font-size:21px}.crm-form-grid{grid-template-columns:1fr}.crm-field.wide,.crm-field.full{grid-column:1}.crm-toolbar{flex-wrap:wrap}.crm-toolbar .crm-search{flex-basis:100%}.crm-toolbar select{flex:1}}
+
 </style>
 </head>
 
@@ -1418,6 +1430,11 @@ label{color:#d4cfc4;font-weight:560}
     <button data-view="tasks">
       <span class="ico">☑</span>
       Tarefas
+    </button>
+
+    <button data-view="crm">
+      <span class="ico">♙</span>
+      CRM / Prospecção
     </button>
 
     <button data-view="archive">
@@ -1788,6 +1805,7 @@ label{color:#d4cfc4;font-weight:560}
   <section id="trash" class="view"></section>
   <section id="history" class="view"></section>
   <section id="searchView" class="view"></section>
+  <section id="crm" class="view"></section>
 
 
 <!-- MÓDULOS FINANCEIRO / AGENDA / HÁBITOS -->
@@ -2400,7 +2418,8 @@ function cleanData(data){
     events:Array.isArray(data?.events)?data.events:[],
     habits:Array.isArray(data?.habits)?data.habits:[],
     completions:data?.completions&&typeof data.completions==='object'?data.completions:{},
-    bankBalances:Array.isArray(data?.bankBalances)?data.bankBalances:[]
+    bankBalances:Array.isArray(data?.bankBalances)?data.bankBalances:[],
+    crmContacts:Array.isArray(data?.crmContacts)?data.crmContacts:[]
 
   };
 
@@ -2420,7 +2439,8 @@ function emptyDatabase(){
     tasks:[],
     archive:[],
     trash:[],
-    history:[]
+    history:[],
+    crmContacts:[]
   };
 }
 
@@ -2608,6 +2628,7 @@ async function saveDatabase(){
         archive:nexus.archive,
         trash:nexus.trash,
         history:nexus.history,
+        crmContacts:nexus.crmContacts || [],
         transactions:mData.transactions,
         bankBalances:mData.bankBalances,
         events:mData.events,
@@ -4056,6 +4077,9 @@ function renderView(view){
     );
 
 
+  if(view === "crm")
+    return renderCRM();
+
   if(view === "archive")
     return renderArchive();
 
@@ -4083,6 +4107,67 @@ function renderView(view){
 
 }
 
+
+
+/* ======================================================
+   CRM / PROSPECÇÃO
+====================================================== */
+function crmStatusClass(status){return ({"Mensagem enviada":"crm-wait","Respondeu":"crm-reply","Em negociação":"crm-progress","Fechado":"crm-closed","Sem interesse":"crm-no","Não contatado":"crm-neutral"})[status]||"crm-neutral";}
+function renderCRM(){
+ const root=document.getElementById("crm");if(!root)return;
+ const contacts=Array.isArray(nexus.crmContacts)?nexus.crmContacts:[];
+ const total=contacts.length,waiting=contacts.filter(c=>c.status==="Mensagem enviada").length,replied=contacts.filter(c=>["Respondeu","Em negociação"].includes(c.status)).length,followups=contacts.filter(c=>c.followUp&&c.followUp<=today()&&!["Fechado","Sem interesse"].includes(c.status)).length;
+ root.innerHTML=`
+ <div class="crm-wrap">
+  <div class="crm-head"><div><div class="nav-label">NEXUS OS / RELACIONAMENTO</div><h2>CRM / Prospecção</h2><p>Saiba quem você chamou, quem respondeu e qual é o próximo passo.</p></div><button class="crm-btn" onclick="crmNewContact()">＋ Novo contato</button></div>
+  <div class="crm-stats"><div class="crm-stat"><span>TOTAL DE CONTATOS</span><strong>${total}</strong></div><div class="crm-stat"><span>AGUARDANDO RESPOSTA</span><strong>${waiting}</strong></div><div class="crm-stat"><span>RESPONDERAM</span><strong>${replied}</strong></div><div class="crm-stat"><span>FOLLOW-UPS PENDENTES</span><strong>${followups}</strong></div></div>
+  <form class="crm-panel" id="crmForm" onsubmit="crmSaveContact(event)">
+   <div class="view-title"><h2 id="crmFormTitle">Adicionar contato</h2><button type="button" class="crm-btn ghost" onclick="crmResetForm()">Limpar</button></div><input type="hidden" id="crmId">
+   <div class="crm-form-grid">
+    <label class="crm-field">Nome *<input id="crmName" required placeholder="Nome da pessoa"></label>
+    <label class="crm-field">Empresa<input id="crmCompany" placeholder="Empresa / negócio"></label>
+    <label class="crm-field">WhatsApp, telefone ou @<input id="crmChannel" placeholder="Número, e-mail ou perfil"></label>
+    <label class="crm-field">Canal<select id="crmChannelType"><option>WhatsApp</option><option>Instagram</option><option>E-mail</option><option>Ligação</option><option>Outro</option></select></label>
+    <label class="crm-field">Situação<select id="crmStatus"><option>Não contatado</option><option>Mensagem enviada</option><option>Respondeu</option><option>Em negociação</option><option>Fechado</option><option>Sem interesse</option></select></label>
+    <label class="crm-field">Última ação<input id="crmLastAction" type="date"></label>
+    <label class="crm-field">Próximo follow-up<input id="crmFollowUp" type="date"></label>
+    <label class="crm-field wide">Observações / histórico<textarea id="crmNotes" rows="2" placeholder="O que foi conversado? Qual será o próximo passo?"></textarea></label>
+   </div><div class="crm-actions"><button class="crm-btn" type="submit">Salvar contato</button></div>
+  </form>
+  <div class="crm-panel"><div class="view-title"><h2>Minha lista de contatos</h2><span class="crm-muted">${total} registro(s)</span></div>
+   <div class="crm-toolbar"><input class="crm-search" id="crmSearch" placeholder="Buscar nome, empresa ou observação..." oninput="crmFilterContacts()"><select id="crmFilter" onchange="crmFilterContacts()"><option value="">Todas as situações</option><option>Não contatado</option><option>Mensagem enviada</option><option>Respondeu</option><option>Em negociação</option><option>Fechado</option><option>Sem interesse</option></select></div>
+   <div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>CONTATO</th><th>ÚLTIMA AÇÃO</th><th>SITUAÇÃO</th><th>FOLLOW-UP</th><th>AÇÕES</th></tr></thead><tbody id="crmRows"></tbody></table></div><div class="crm-empty" id="crmEmpty" style="display:none">Nenhum contato encontrado. Cadastre alguém para começar.</div>
+  </div>
+ </div>`;
+ document.getElementById("crmLastAction").value=today();crmFilterContacts();
+}
+window.crmFilterContacts=function(){
+ const rows=document.getElementById("crmRows");if(!rows)return;
+ const contacts=Array.isArray(nexus.crmContacts)?nexus.crmContacts:[];
+ const q=(document.getElementById("crmSearch")?.value||"").toLowerCase().trim(),status=document.getElementById("crmFilter")?.value||"";
+ const list=contacts.filter(c=>[c.name,c.company,c.channel,c.notes].join(" ").toLowerCase().includes(q)&&(!status||c.status===status)).sort((a,b)=>(a.followUp||"9999").localeCompare(b.followUp||"9999"));
+ rows.innerHTML=list.map(c=>{
+  const late=c.followUp&&c.followUp<=today()&&!["Fechado","Sem interesse"].includes(c.status),date=c.followUp?new Date(c.followUp+"T12:00:00").toLocaleDateString("pt-BR"):"—",last=c.lastAction?new Date(c.lastAction+"T12:00:00").toLocaleDateString("pt-BR"):"—";
+  return `<tr><td><div class="crm-name">${esc(c.name)}</div><div class="crm-muted">${esc(c.company||c.channel||"Sem empresa informada")}</div></td><td>${last}<div class="crm-muted">${esc(c.channelType||"")}</div></td><td><span class="crm-pill ${crmStatusClass(c.status)}">${esc(c.status)}</span></td><td class="${late?"crm-late":""}">${late?"Atrasado · ":""}${date}</td><td><div class="crm-row-actions"><button class="crm-icon-btn" onclick="crmEditContact('${c.id}')" title="Editar">✎</button><button class="crm-icon-btn" onclick="crmDeleteContact('${c.id}')" title="Excluir">×</button></div></td></tr>`;
+ }).join("");
+ document.getElementById("crmEmpty").style.display=list.length?"none":"block";
+};
+window.crmNewContact=function(){crmResetForm();document.getElementById("crmName")?.focus();};
+window.crmResetForm=function(){const form=document.getElementById("crmForm");if(!form)return;form.reset();document.getElementById("crmId").value="";document.getElementById("crmLastAction").value=today();document.getElementById("crmFormTitle").textContent="Adicionar contato";};
+window.crmEditContact=function(id){
+ const c=(nexus.crmContacts||[]).find(x=>x.id===id);if(!c)return;
+ document.getElementById("crmId").value=c.id;document.getElementById("crmName").value=c.name||"";document.getElementById("crmCompany").value=c.company||"";document.getElementById("crmChannel").value=c.channel||"";document.getElementById("crmChannelType").value=c.channelType||"WhatsApp";document.getElementById("crmStatus").value=c.status||"Não contatado";document.getElementById("crmLastAction").value=c.lastAction||"";document.getElementById("crmFollowUp").value=c.followUp||"";document.getElementById("crmNotes").value=c.notes||"";document.getElementById("crmFormTitle").textContent="Editar contato";document.getElementById("crmForm").scrollIntoView({behavior:"smooth",block:"start"});
+};
+window.crmSaveContact=async function(event){
+ event.preventDefault();if(!databaseReady){toast("Entre na sua conta para salvar contatos.");return;}
+ const id=document.getElementById("crmId").value||uid(),item={id,name:document.getElementById("crmName").value.trim(),company:document.getElementById("crmCompany").value.trim(),channel:document.getElementById("crmChannel").value.trim(),channelType:document.getElementById("crmChannelType").value,status:document.getElementById("crmStatus").value,lastAction:document.getElementById("crmLastAction").value,followUp:document.getElementById("crmFollowUp").value,notes:document.getElementById("crmNotes").value.trim(),updatedAt:new Date().toISOString()};
+ if(!item.name)return;nexus.crmContacts=Array.isArray(nexus.crmContacts)?nexus.crmContacts:[];const index=nexus.crmContacts.findIndex(c=>c.id===id);if(index>=0)nexus.crmContacts[index]=item;else nexus.crmContacts.push(item);
+ await saveDatabase();crmResetForm();renderCRM();toast("Contato salvo no NEXUS.");
+};
+window.crmDeleteContact=async function(id){
+ const c=(nexus.crmContacts||[]).find(x=>x.id===id);if(!c)return;if(!confirm("Excluir o contato "+c.name+"?"))return;
+ nexus.crmContacts=nexus.crmContacts.filter(x=>x.id!==id);await saveDatabase();renderCRM();toast("Contato excluído.");
+};
 
 /* ======================================================
    ARCHIVE
