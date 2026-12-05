@@ -2507,6 +2507,7 @@ async function startUserDatabase(user){
           mSetData(snapshot.data());
           firebaseStatus("☁ Firestore conectado");
           renderAll();
+          if(location.hash.startsWith("#mapsImport?"))openView("crm");
         }else{
           firebaseStatus("⚠ Documento não encontrado", true);
         }
@@ -4180,7 +4181,7 @@ function renderWhatsApp(){
  <div class="crm-panel"><h2>Conexão</h2><p>API oficial desconectada. Dados fictícios salvos apenas neste navegador. Não insira informações privadas.</p></div></div>`;
 }
 function crmMapsDraft(){
- if(!location.hash.startsWith("#mapsImport?"))return;
+ if(!databaseReady||!location.hash.startsWith("#mapsImport?"))return;
  const p=new URLSearchParams(location.hash.slice(12));
  const get=k=>(p.get(k)||"").slice(0,2000);
  const name=get("name").trim();if(!name)return;
@@ -4192,7 +4193,7 @@ function crmMapsDraft(){
  document.getElementById("crmLastAction").value="";
  document.getElementById("crmNotes").value=["Origem: Google Maps","Endereço: "+get("address"),"Site: "+(site||"Não informado na captura"),"Maps: "+url].join("\n");
  if((nexus.crmContacts||[]).some(c=>(phone&&crmPhone(c.channel)===crmPhone(phone))||c.company?.toLowerCase()===name.toLowerCase()))toast("Possível duplicado. Confira antes de salvar.");
- history.replaceState(null,"",location.pathname+location.search);
+ // Keep the draft in the URL until the user saves or clears it.
  toast("Dados importados para revisão. Clique em Salvar contato.");
 }
 function renderCRM(){
@@ -4239,7 +4240,7 @@ window.crmFilterContacts=function(){
  document.getElementById("crmEmpty").style.display=list.length?"none":"block";
 };
 window.crmNewContact=function(){crmResetForm();document.getElementById("crmName")?.focus();};
-window.crmResetForm=function(){const form=document.getElementById("crmForm");if(!form)return;form.reset();document.getElementById("crmId").value="";document.getElementById("crmLastAction").value=today();document.getElementById("crmFormTitle").textContent="Adicionar contato";};
+window.crmResetForm=function(){if(location.hash.startsWith("#mapsImport?"))history.replaceState(null,"",location.pathname+location.search);const form=document.getElementById("crmForm");if(!form)return;form.reset();document.getElementById("crmId").value="";document.getElementById("crmLastAction").value=today();document.getElementById("crmFormTitle").textContent="Adicionar contato";};
 window.crmEditContact=function(id){
  const c=(nexus.crmContacts||[]).find(x=>x.id===id);if(!c)return;
  document.getElementById("crmId").value=c.id;document.getElementById("crmName").value=c.name||"";document.getElementById("crmCompany").value=c.company||"";document.getElementById("crmChannel").value=c.channel||"";document.getElementById("crmChannelType").value=c.channelType||"WhatsApp";document.getElementById("crmStatus").value=c.status||"Não contatado";document.getElementById("crmLastAction").value=c.lastAction||"";document.getElementById("crmFollowUp").value=c.followUp||"";document.getElementById("crmNotes").value=c.notes||"";document.getElementById("crmFormTitle").textContent="Editar contato";document.getElementById("crmForm").scrollIntoView({behavior:"smooth",block:"start"});
