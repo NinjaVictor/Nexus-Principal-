@@ -4179,6 +4179,22 @@ function renderWhatsApp(){
 
  <div class="crm-panel"><h2>Conexão</h2><p>API oficial desconectada. Dados fictícios salvos apenas neste navegador. Não insira informações privadas.</p></div></div>`;
 }
+function crmMapsDraft(){
+ if(!location.hash.startsWith("#mapsImport?"))return;
+ const p=new URLSearchParams(location.hash.slice(12));
+ const get=k=>(p.get(k)||"").slice(0,2000);
+ const name=get("name").trim();if(!name)return;
+ const phone=get("phone"),site=get("site"),url=get("url");
+ document.getElementById("crmName").value=name;
+ document.getElementById("crmCompany").value=name;
+ document.getElementById("crmChannel").value=phone;
+ document.getElementById("crmChannelType").value="Ligação";
+ document.getElementById("crmLastAction").value="";
+ document.getElementById("crmNotes").value=["Origem: Google Maps","Endereço: "+get("address"),"Site: "+(site||"Não informado na captura"),"Maps: "+url].join("\n");
+ if((nexus.crmContacts||[]).some(c=>(phone&&crmPhone(c.channel)===crmPhone(phone))||c.company?.toLowerCase()===name.toLowerCase()))toast("Possível duplicado. Confira antes de salvar.");
+ history.replaceState(null,"",location.pathname+location.search);
+ toast("Dados importados para revisão. Clique em Salvar contato.");
+}
 function renderCRM(){
  const root=document.getElementById("crm");if(!root)return;
  const contacts=Array.isArray(nexus.crmContacts)?nexus.crmContacts:[];
@@ -4209,7 +4225,7 @@ function renderCRM(){
    <div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>CONTATO</th><th>ÚLTIMA AÇÃO</th><th>SITUAÇÃO</th><th>FOLLOW-UP</th><th>AÇÕES</th></tr></thead><tbody id="crmRows"></tbody></table></div><div class="crm-empty" id="crmEmpty" style="display:none">Nenhum contato encontrado. Cadastre alguém para começar.</div>
   </div>
  </div>`;
- document.getElementById("crmLastAction").value=today();crmFilterContacts();
+ document.getElementById("crmLastAction").value=today();crmFilterContacts();crmMapsDraft();
 }
 window.crmFilterContacts=function(){
  const rows=document.getElementById("crmRows");if(!rows)return;
