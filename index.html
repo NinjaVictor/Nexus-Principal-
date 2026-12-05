@@ -4148,16 +4148,34 @@ window.crmPrivacy=async function(action){
  toast("Preferências sincronizadas.");
  }catch(e){toast("Não foi possível atualizar as preferências. Confira a configuração ou restaure o número.");}
 };
+let waDemoOwner="",waDemoChats=[],waDemoSelected=0,waDemoSearch="";
+function waDemoLoad(){
+ const owner=currentUser?.uid||"";
+ if(!owner||owner===waDemoOwner)return;
+ waDemoOwner=owner;waDemoSelected=0;waDemoSearch="";
+ waDemoChats=[{name:"Empresa Exemplo",work:true,unread:1,messages:[{text:"Olá! Gostaria de saber mais sobre um site profissional.",out:false}]},{name:"Cliente Demonstração",work:true,unread:1,messages:[{text:"Podemos conversar sobre o projeto?",out:false}]},{name:"Contato Fictício",work:false,unread:0,messages:[{text:"Olá! Esta é uma conversa simulada.",out:false}]}];
+ try{const saved=JSON.parse(localStorage.getItem("nexus-wa-demo-"+owner)||"null");if(Array.isArray(saved)&&saved.length===3)waDemoChats=saved;}catch{}
+}
+function waDemoSave(){try{localStorage.setItem("nexus-wa-demo-"+waDemoOwner,JSON.stringify(waDemoChats));}catch{toast("Não foi possível salvar a demonstração localmente.");}}
+window.waDemoSelect=function(i){waDemoSelected=i;waDemoChats[i].unread=0;waDemoSave();renderWhatsApp();};
+window.waDemoFilter=function(value){waDemoSearch=value;document.querySelectorAll("[data-wa-demo-chat]").forEach(el=>{el.hidden=!el.dataset.waDemoChat.toLowerCase().includes(value.toLowerCase());});};
+window.waDemoSend=function(event){event.preventDefault();const input=document.getElementById("waDemoInput");const text=input.value.trim();if(!text||!waDemoChats[waDemoSelected])return;waDemoChats[waDemoSelected].messages.push({text,out:true});waDemoSave();renderWhatsApp();};
+window.waDemoToggleWork=function(){const c=waDemoChats[waDemoSelected];if(!c)return;c.work=!c.work;waDemoSave();renderWhatsApp();};
 function renderWhatsApp(){
  const root=document.getElementById("whatsapp");if(!root)return;
- root.innerHTML=`<div class="crm-wrap"><div class="crm-head"><div><div class="nav-label">NEXUS OS / COMUNICAÇÃO</div><h2>WhatsApp</h2><p>Central de conversas e contatos comerciais.</p></div><span class="crm-pill crm-neutral">Desconectado</span></div>
+ if(!currentUser){root.innerHTML="";return;}
+ waDemoLoad();
+ const c=waDemoChats[waDemoSelected];
+ root.innerHTML=`<div class="crm-wrap"><div class="crm-head"><div><div class="nav-label">NEXUS OS / COMUNICAÇÃO</div><h2>WhatsApp</h2><p>Ambiente de demonstração — nenhum envio real.</p></div><span class="crm-pill crm-neutral">DEMO · ${waDemoChats.reduce((n,x)=>n+x.unread,0)} não lidas</span></div>
  <div class="crm-panel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;min-height:360px">
- <div><h3>Conversas</h3><input class="crm-search" placeholder="Buscar conversas" disabled><p class="crm-muted">Nenhuma conversa sincronizada. Conecte o backend primeiro.</p></div>
- <div style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center"><h3>Central de mensagens</h3><p class="crm-muted">Mensagens reais aparecerão após a integração.</p><input class="crm-search" placeholder="Envio indisponível" disabled></div></div>
+ <div><h3>Conversas</h3><input class="crm-search" placeholder="Buscar conversas" value="${esc(waDemoSearch)}" oninput="waDemoFilter(this.value)"><div style="display:grid;gap:8px;margin-top:12px">${waDemoChats.map((x,i)=>`<button data-wa-demo-chat="${esc(x.name)}" ${x.name.toLowerCase().includes(waDemoSearch.toLowerCase())?"":"hidden"} class="crm-btn ${i===waDemoSelected?"":"ghost"}" onclick="waDemoSelect(${i})" style="text-align:left"><strong>${esc(x.name)}</strong> ${x.unread?"("+x.unread+")":""}<br><small>${x.work?"TRABALHO · ":""}${esc(x.messages.at(-1)?.text||"")}</small></button>`).join("")}</div></div>
+ <div><h3>${esc(c.name)}</h3><button class="crm-btn ghost" onclick="waDemoToggleWork()">${c.work?"Remover TRABALHO":"Marcar TRABALHO"} (demo)</button><div style="display:flex;flex-direction:column;gap:10px;min-height:230px;max-height:420px;overflow:auto;padding:12px 0">${c.messages.map(m=>`<div style="align-self:${m.out?"flex-end":"flex-start"};background:${m.out?"#145343":"#173957"};padding:10px 14px;border-radius:12px;max-width:85%;overflow-wrap:anywhere">${esc(m.text)}</div>`).join("")}</div><form onsubmit="waDemoSend(event)" style="display:flex;gap:8px"><input id="waDemoInput" class="crm-search" placeholder="Mensagem fictícia" maxlength="2000" required style="flex:1"><button class="crm-btn" type="submit">Enviar</button></form></div></div>
+ <div class="crm-panel"><h2>CRM de demonstração</h2><p>Contatos fictícios classificados como TRABALHO: ${waDemoChats.filter(x=>x.work).map(x=>esc(x.name)).join(", ")||"Nenhum"}. Não altera o CRM real.</p></div>
  <div class="crm-panel"><h2>Privacidade e CRM</h2><p>Conversas ignoradas não devem ser armazenadas pelo futuro backend. Somente contatos autorizados como TRABALHO pertencem à lista comercial.</p>
  <div class="crm-actions"><button class="crm-btn" onclick="crmPrivacy('allow')">Autorizar TRABALHO</button><button class="crm-btn ghost" onclick="crmPrivacy('ignore')">Descartar número</button><button class="crm-btn ghost" onclick="crmPrivacy('restore')">Restaurar número</button><button class="crm-btn ghost" onclick="crmPrivacy('revoke')">Revogar autorização</button></div>
  <p class="crm-muted">Ignorados: ${(nexus.crmIgnored||[]).map(x=>esc(x)).join(", ")||"Nenhum"}</p><p class="crm-muted">TRABALHO: ${(nexus.crmAllowed||[]).map(x=>esc(x)).join(", ")||"Nenhum"}</p></div>
- <div class="crm-panel"><h2>Conexão</h2><p>Nenhum número conectado. A troca de número será disponibilizada após configurar o servidor.</p></div></div>`;
+
+ <div class="crm-panel"><h2>Conexão</h2><p>API oficial desconectada. Dados fictícios salvos apenas neste navegador. Não insira informações privadas.</p></div></div>`;
 }
 function renderCRM(){
  const root=document.getElementById("crm");if(!root)return;
